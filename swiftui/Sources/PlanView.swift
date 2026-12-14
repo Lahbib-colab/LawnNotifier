@@ -3,6 +3,7 @@ import SwiftUI
 struct PlanView: View {
     @EnvironmentObject var store: LawnStore
     @EnvironmentObject var wx: WeatherService
+    @EnvironmentObject var session: MowSession
     @State private var showPicker = false
     @State private var pickDate = Date()
 
@@ -95,15 +96,33 @@ struct PlanView: View {
     }
 
     private var actions: some View {
-        HStack(spacing: 12) {
-            Button { store.markMowed(on: Date()) } label: {
-                Label("Tonte faite", systemImage: "checkmark").frame(maxWidth: .infinity)
+        VStack(spacing: 12) {
+            HStack(spacing: 12) {
+                Button { store.markMowed(on: Date()) } label: {
+                    Label("Tonte faite", systemImage: "checkmark").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+                Button { pickDate = Date(); showPicker = true } label: {
+                    Label("Autre date", systemImage: "calendar.badge.clock").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
             }
-            .buttonStyle(.borderedProminent)
-            Button { pickDate = Date(); showPicker = true } label: {
-                Label("Autre date", systemImage: "calendar.badge.clock").frame(maxWidth: .infinity)
+            Button {
+                if session.isRunning {
+                    Task { await session.stop(); store.markMowed(on: Date()) }
+                } else {
+                    let c = wx.data?.current
+                    session.start(city: store.city,
+                                  temp: Int((c?.temperature ?? 0).rounded()),
+                                  symbol: weatherSymbol(c?.code ?? 3))
+                }
+            } label: {
+                Label(session.isRunning ? "Terminer la tonte" : "Démarrer la tonte",
+                      systemImage: session.isRunning ? "stop.circle.fill" : "play.circle.fill")
+                    .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
+            .tint(session.isRunning ? .red : store.theme.accent)
         }
         .controlSize(.large)
     }

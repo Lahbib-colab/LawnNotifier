@@ -172,7 +172,6 @@ struct WeatherView: View {
     @EnvironmentObject var wx: WeatherService
     @State private var query = ""
     @State private var results: [GeoResponse.Place] = []
-    @State private var locator = LocationFetcher()
 
     private func dayName(_ s: String, index: Int) -> String {
         if index == 0 { return "Auj." }
@@ -208,12 +207,8 @@ struct WeatherView: View {
                 .submitLabel(.search)
                 .onSubmit { Task { results = await wx.search(query) } }
             Button {
-                Task {
-                    if let c = await locator.request() {
-                        store.city = "Ma position"; store.lat = c.latitude; store.lon = c.longitude
-                        await wx.load(lat: c.latitude, lon: c.longitude)
-                    }
-                }
+                store.useGPS = true
+                Task { await wx.refresh(store) }
             } label: { Image(systemName: "location.fill") }
         }
         .padding(12)
@@ -225,6 +220,7 @@ struct WeatherView: View {
             VStack(spacing: 0) {
                 ForEach(results) { p in
                     Button {
+                        store.useGPS = false
                         store.city = p.name; store.lat = p.latitude; store.lon = p.longitude
                         results = []; query = ""
                         Task { await wx.load(lat: p.latitude, lon: p.longitude) }
@@ -313,6 +309,7 @@ struct WeatherView: View {
 
 struct SettingsView: View {
     @EnvironmentObject var store: LawnStore
+    @EnvironmentObject var wx: WeatherService
 
     private var notifTime: Binding<Date> {
         Binding(
@@ -362,8 +359,14 @@ struct SettingsView: View {
                     .padding(.vertical, 6)
                 }
                 Section("Lieu") {
+                    Toggle("Utiliser ma position", isOn: Binding(
+                        get: { store.useGPS },
+                        set: { on in
+                            store.useGPS = on
+                            Task { await wx.refresh(store) }
+                        }))
                     LabeledContent("Ville", value: store.city)
-                    Text("Change la ville dans l'onglet Météo.").font(.footnote).foregroundStyle(.secondary)
+                    Text("Désactive la position pour choisir une ville dans l'onglet Météo.").font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("À propos") {
                     LabeledContent("Version", value: "10.0 (SwiftUI)")

@@ -15,11 +15,16 @@ targets:
     platform: iOS
     sources:
       - path: Sources
+      - path: Shared
+    dependencies:
+      - target: LawnWidgets
     info:
       path: Config/Info.plist
       properties:
         CFBundleDisplayName: LawnNotifier
         UILaunchScreen: {}
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: false
         UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false
         NSLocationWhenInUseUsageDescription: "LawnNotifier utilise ta position pour afficher la météo de ton jardin et te dire quand tondre."
@@ -30,4 +35,22 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: ai.lahbib.lawnnotifier.native
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+  LawnWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared
+    info:
+      path: Config/WidgetInfo.plist
+      properties:
+        CFBundleDisplayName: LawnNotifier
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ai.lahbib.lawnnotifier.native.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: "YES"
         CODE_SIGN_STYLE: Automatic

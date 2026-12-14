@@ -136,6 +136,26 @@ final class WeatherService: ObservableObject {
     @Published var state: LoadState = .idle
     @Published var data: WeatherResponse?
     @Published var updated: Date?
+    private let locator = LocationFetcher()
+
+    /// Position native (si activée) puis météo.
+    func refresh(_ store: LawnStore) async {
+        if store.useGPS {
+            state = .loading
+            if let c = await locator.request() {
+                store.lat = c.latitude
+                store.lon = c.longitude
+                store.city = await placeName(c) ?? "Ma position"
+            }
+        }
+        await load(lat: store.lat, lon: store.lon)
+    }
+
+    private func placeName(_ c: CLLocationCoordinate2D) async -> String? {
+        let loc = CLLocation(latitude: c.latitude, longitude: c.longitude)
+        let marks = try? await CLGeocoder().reverseGeocodeLocation(loc)
+        return marks?.first?.locality
+    }
 
     func load(lat: Double, lon: Double) async {
         state = .loading
@@ -172,6 +192,7 @@ final class LocationFetcher: NSObject, CLLocationManagerDelegate {
 
     func request() async -> CLLocationCoordinate2D? {
         await withCheckedContinuation { (c: CheckedContinuation<CLLocationCoordinate2D?, Never>) in
+            finish(nil)
             cont = c
             manager.delegate = self
             switch manager.authorizationStatus {
