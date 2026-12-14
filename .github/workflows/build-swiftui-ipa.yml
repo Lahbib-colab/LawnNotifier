@@ -1,0 +1,52 @@
+name: Build IPA SwiftUI (non signé)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['swiftui/**', '.github/workflows/build-swiftui-ipa.yml']
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versions
+        run: xcodebuild -version && xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Installer XcodeGen
+        run: brew install xcodegen
+
+      - name: Générer le projet Xcode
+        working-directory: swiftui
+        run: xcodegen generate
+
+      - name: Compiler (sans signature)
+        working-directory: swiftui
+        run: |
+          set -eo pipefail
+          xcodebuild -project LawnNotifier.xcodeproj -scheme LawnNotifier -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -archivePath "$PWD/build/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            archive 2>&1 | tee build.log | tail -n 80
+
+      - name: Fabriquer l'IPA
+        working-directory: swiftui
+        run: |
+          set -e
+          APP=$(find build/App.xcarchive/Products/Applications -maxdepth 1 -name '*.app' | head -1)
+          mkdir -p out/Payload && cp -R "$APP" out/Payload/
+          cd out && zip -qry LawnNotifier-SwiftUI.ipa Payload && ls -lh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LawnNotifier-SwiftUI-ipa
+          path: swiftui/out/LawnNotifier-SwiftUI.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: swiftui/build.log
