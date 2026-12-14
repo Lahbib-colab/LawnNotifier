@@ -50,9 +50,20 @@ struct PlanView: View {
 
     private var nextCard: some View {
         let ev = store.events.first
+        let hour = cal.component(.hour, from: Date())
+        let isDay = hour >= 7 && hour < 20
         return Card {
             VStack(alignment: .leading, spacing: 8) {
-                Text("PROCHAINE TONTE").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                HStack(alignment: .top) {
+                    Text("PROCHAINE TONTE").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                    Spacer()
+                    if let c = wx.data?.current {
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Text("\(Int(c.temperature.rounded()))°").font(.title2.weight(.semibold))
+                            Text(weatherText(c.code)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
                 if let ev = ev {
                     let n = store.daysUntil(ev.date)
                     Text(longDate(ev.date)).font(.title.bold())
@@ -70,7 +81,17 @@ struct PlanView: View {
                     Text("Aucune tonte planifiée").font(.headline)
                 }
             }
+            .frame(minHeight: 150, alignment: .topLeading)
         }
+        .overlay {
+            if let c = wx.data?.current {
+                WeatherAnimationView(code: c.code, isDay: isDay)
+                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.4), value: wx.data?.current.code)
     }
 
     private var actions: some View {
