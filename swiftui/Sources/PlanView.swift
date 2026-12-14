@@ -49,50 +49,53 @@ struct PlanView: View {
         }
     }
 
-    private var nextCard: some View {
+    private var nextContent: some View {
         let ev = store.events.first
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                Text("PROCHAINE TONTE").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Spacer()
+                if let c = wx.data?.current {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text("\(Int(c.temperature.rounded()))°").font(.title2.weight(.semibold))
+                        Text(weatherText(c.code)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if let ev = ev {
+                let n = store.daysUntil(ev.date)
+                Text(longDate(ev.date)).font(.title.bold())
+                Text(n < 0 ? "En retard de \(-n) j" : n == 0 ? "Aujourd'hui" : n == 1 ? "Demain" : "Dans \(n) jours")
+                    .font(.headline)
+                    .foregroundStyle(n < 0 ? Color(hex: 0xFF453A) : store.theme.accent)
+                if let c = wx.data?.current {
+                    let a = mowAdvice(c)
+                    Label(a.title, systemImage: a.symbol)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(a.color)
+                        .padding(.top, 4)
+                }
+            } else {
+                Text("Aucune tonte planifiée").font(.headline)
+            }
+        }
+        .frame(minHeight: 150, alignment: .topLeading)
+    }
+
+    @ViewBuilder private var nextCard: some View {
         let hour = cal.component(.hour, from: Date())
         let isDay = hour >= 7 && hour < 20
-        return Card {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack(alignment: .top) {
-                    Text("PROCHAINE TONTE").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    Spacer()
-                    if let c = wx.data?.current {
-                        VStack(alignment: .trailing, spacing: 0) {
-                            Text("\(Int(c.temperature.rounded()))°").font(.title2.weight(.semibold))
-                            Text(weatherText(c.code)).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                if let ev = ev {
-                    let n = store.daysUntil(ev.date)
-                    Text(longDate(ev.date)).font(.title.bold())
-                    Text(n < 0 ? "En retard de \(-n) j" : n == 0 ? "Aujourd'hui" : n == 1 ? "Demain" : "Dans \(n) jours")
-                        .font(.headline)
-                        .foregroundStyle(n < 0 ? Color(hex: 0xFF453A) : store.theme.accent)
-                    if let c = wx.data?.current {
-                        let a = mowAdvice(c)
-                        Label(a.title, systemImage: a.symbol)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(a.color)
-                            .padding(.top, 4)
-                    }
-                } else {
-                    Text("Aucune tonte planifiée").font(.headline)
-                }
+        if let c = wx.data?.current {
+            ZStack(alignment: .topLeading) {
+                WeatherAnimationView(code: c.code, isDay: isDay, sky: true)
+                nextContent.padding(16).frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(minHeight: 150, alignment: .topLeading)
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .foregroundStyle(.white)
+            .shadow(color: .black.opacity(0.25), radius: 10, y: 4)
+        } else {
+            Card { nextContent }
         }
-        .overlay {
-            if let c = wx.data?.current {
-                WeatherAnimationView(code: c.code, isDay: isDay)
-                    .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                    .allowsHitTesting(false)
-                    .transition(.opacity)
-            }
-        }
-        .animation(.easeInOut(duration: 0.4), value: wx.data?.current.code)
     }
 
     private var actions: some View {

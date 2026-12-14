@@ -4,6 +4,7 @@ import SwiftUI
 struct WeatherAnimationView: View {
     let code: Int
     let isDay: Bool
+    var sky: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     enum Kind { case clear, partly, cloudy, fog, drizzle, rain, snow, storm }
@@ -40,6 +41,11 @@ struct WeatherAnimationView: View {
 
     private func draw(_ ctx: inout GraphicsContext, _ size: CGSize, _ t: Double) {
         let kind = WeatherAnimationView.kind(code)
+        if sky {
+            ctx.fill(Path(CGRect(origin: .zero, size: size)),
+                     with: .linearGradient(Gradient(colors: skyColors(kind)),
+                                           startPoint: .zero, endPoint: CGPoint(x: 0, y: size.height)))
+        }
         switch kind {
         case .clear:
             sunOrMoon(&ctx, size, t)
@@ -66,9 +72,42 @@ struct WeatherAnimationView: View {
             let f = pow(max(0, sin(t * 1.7) * sin(t * 0.53 + 1)), 12)
             if f > 0.02 {
                 ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white.opacity(0.28 * f)))
+                var bolt = Path()
+                let bx = size.width * (0.35 + 0.3 * rnd(Int(t / 3.7), 20))
+                bolt.move(to: CGPoint(x: bx, y: 0))
+                bolt.addLine(to: CGPoint(x: bx - 10, y: size.height * 0.35))
+                bolt.addLine(to: CGPoint(x: bx + 4, y: size.height * 0.35))
+                bolt.addLine(to: CGPoint(x: bx - 14, y: size.height * 0.75))
+                ctx.stroke(bolt, with: .color(.white.opacity(min(1, f * 1.6))),
+                           style: StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
             }
         }
         if !isDay && (kind == .clear || kind == .partly) { stars(&ctx, size, t) }
+    }
+
+    // MARK: ciel (dégradés façon app Météo)
+
+    private func skyColors(_ k: Kind) -> [Color] {
+        if isDay {
+            switch k {
+            case .clear:   return [Color(hex: 0x2E78D6), Color(hex: 0x8EC5FF)]
+            case .partly:  return [Color(hex: 0x4A86C9), Color(hex: 0x9CC3E6)]
+            case .cloudy:  return [Color(hex: 0x6F7F92), Color(hex: 0xA9B4C0)]
+            case .fog:     return [Color(hex: 0x8C98A5), Color(hex: 0xB8C0C8)]
+            case .drizzle, .rain: return [Color(hex: 0x4B5A6C), Color(hex: 0x7D8C9D)]
+            case .storm:   return [Color(hex: 0x2B3340), Color(hex: 0x556070)]
+            case .snow:    return [Color(hex: 0x7C8EA3), Color(hex: 0xC5D0DC)]
+            }
+        } else {
+            switch k {
+            case .clear, .partly: return [Color(hex: 0x0B1534), Color(hex: 0x27406E)]
+            case .cloudy:  return [Color(hex: 0x1E2535), Color(hex: 0x3A4558)]
+            case .fog:     return [Color(hex: 0x2B323D), Color(hex: 0x485160)]
+            case .drizzle, .rain: return [Color(hex: 0x151B28), Color(hex: 0x2B3647)]
+            case .storm:   return [Color(hex: 0x0E121B), Color(hex: 0x252C3A)]
+            case .snow:    return [Color(hex: 0x2A3345), Color(hex: 0x4D5B72)]
+            }
+        }
     }
 
     // MARK: éléments
@@ -126,13 +165,16 @@ struct WeatherAnimationView: View {
 
     private func clouds(_ ctx: inout GraphicsContext, _ size: CGSize, _ t: Double, count: Int, dark: Bool) {
         let base: Color = dark ? Color(hex: 0x8E9AAF) : .white
-        for i in 0..<count {
-            let speed = 6 + rnd(i, 4) * 8
-            let span = size.width + 200
-            let x = (frac((rnd(i, 5) * span + t * speed) / span)) * span - 100
-            let y = size.height * (0.10 + 0.45 * rnd(i, 6))
-            let s = 0.9 + rnd(i, 7) * 0.9
-            cloud(&ctx, x: x, y: y, scale: s, color: base.opacity(dark ? 0.55 : 0.42))
+        ctx.drawLayer { l in
+            l.addFilter(.blur(radius: 5))
+            for i in 0..<count {
+                let speed = 5 + rnd(i, 4) * 7
+                let span = size.width + 240
+                let x = (frac((rnd(i, 5) * span + t * speed) / span)) * span - 120
+                let y = size.height * (0.06 + 0.5 * rnd(i, 6))
+                let s = 1.2 + rnd(i, 7) * 1.1
+                cloud(&l, x: x, y: y, scale: s, color: base.opacity(dark ? 0.6 : 0.5))
+            }
         }
     }
 
