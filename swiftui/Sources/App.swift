@@ -12,7 +12,6 @@ struct LawnNotifierApp: App {
                 .environmentObject(store)
                 .environmentObject(wx)
                 .environmentObject(session)
-                .preferredColorScheme(.dark)
         }
     }
 }
@@ -32,6 +31,8 @@ struct RootView: View {
             SettingsView().tabItem { Label("Réglages", systemImage: "gearshape") }.tag(4)
         }
         .tint(store.theme.accent)
+        .preferredColorScheme(store.scheme)
+        .fontDesign(.rounded)
         .task { await wx.refresh(store) }
         .onChange(of: phase) { _, new in
             if new == .active, Date().timeIntervalSince(wx.updated ?? .distantPast) > 1800 {

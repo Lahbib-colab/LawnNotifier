@@ -51,6 +51,7 @@ struct PersistedState: Codable {
     var lat: Double
     var lon: Double
     var useGPS: Bool?
+    var appearance: String?
 }
 
 @MainActor
@@ -69,13 +70,14 @@ final class LawnStore: ObservableObject {
     @Published var lat: Double { didSet { persist() } }
     @Published var lon: Double { didSet { persist() } }
     @Published var useGPS: Bool { didSet { persist() } }
+    @Published var appearance: String { didSet { persist() } }
 
     private let key = "ln_native_state_v1"
 
     init() {
         var s = PersistedState(lastMow: nil, freq: 7, history: [], cancelled: [], moved: [:],
                                notifHour: 9, notifMinute: 0, notifEnabled: false, themeID: "foret",
-                               checklist: [], city: "Plaisir", lat: 48.8167, lon: 1.9500, useGPS: true)
+                               checklist: [], city: "Plaisir", lat: 48.8167, lon: 1.9500, useGPS: true, appearance: "auto")
         if let data = UserDefaults.standard.data(forKey: "ln_native_state_v1"),
            let saved = try? JSONDecoder().decode(PersistedState.self, from: data) {
             s = saved
@@ -85,15 +87,17 @@ final class LawnStore: ObservableObject {
         notifHour = s.notifHour; notifMinute = s.notifMinute; notifEnabled = s.notifEnabled
         themeID = s.themeID; checklist = Set(s.checklist)
         city = s.city; lat = s.lat; lon = s.lon; useGPS = s.useGPS ?? true
+        appearance = s.appearance ?? "auto"
     }
 
     var theme: AppTheme { AppTheme.find(themeID) }
+    var scheme: ColorScheme? { appearance == "light" ? .light : appearance == "dark" ? .dark : nil }
 
     private func persist() {
         let s = PersistedState(lastMow: lastMow, freq: freq, history: history, cancelled: Array(cancelled),
                                moved: moved, notifHour: notifHour, notifMinute: notifMinute,
                                notifEnabled: notifEnabled, themeID: themeID, checklist: Array(checklist),
-                               city: city, lat: lat, lon: lon, useGPS: useGPS)
+                               city: city, lat: lat, lon: lon, useGPS: useGPS, appearance: appearance)
         if let data = try? JSONEncoder().encode(s) {
             UserDefaults.standard.set(data, forKey: key)
         }

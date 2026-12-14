@@ -27,6 +27,7 @@ struct PlanView: View {
             }
             .background(ThemeBackground())
             .navigationTitle("Planifier")
+            .sensoryFeedback(.success, trigger: store.history.count)
             .sheet(isPresented: $showPicker) { pickerSheet }
         }
     }
@@ -135,7 +136,7 @@ struct PlanView: View {
             SectionTitle("À venir")
             Card {
                 VStack(spacing: 0) {
-                    let list = Array(store.events.prefix(8))
+                    let list = Array(store.events.prefix(5))
                     ForEach(Array(list.enumerated()), id: \.element.id) { idx, ev in
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
@@ -195,6 +196,7 @@ struct DayCell: Identifiable {
 
 struct MonthGrid: View {
     @EnvironmentObject var store: LawnStore
+    @Environment(\.colorScheme) private var scheme
     @State private var month = Date()
 
     private var title: String {
@@ -254,7 +256,7 @@ struct MonthGrid: View {
                             }
                             Text("\(cal.component(.day, from: d))")
                                 .font(.callout.weight(isPlanned || k == todayKey ? .bold : .regular))
-                                .foregroundStyle(isPlanned ? Color.black : Color.primary)
+                                .foregroundStyle(isPlanned ? (scheme == .dark ? Color.black : Color.white) : Color.primary)
                             if isDone {
                                 Circle().fill(Color.secondary).frame(width: 4, height: 4).offset(y: 15)
                             }

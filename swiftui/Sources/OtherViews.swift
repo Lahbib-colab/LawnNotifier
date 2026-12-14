@@ -337,26 +337,31 @@ struct SettingsView: View {
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("Apparence") {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 14) {
+                    Picker("Mode", selection: $store.appearance) {
+                        Text("Auto").tag("auto")
+                        Text("Clair").tag("light")
+                        Text("Sombre").tag("dark")
+                    }
+                    .pickerStyle(.segmented)
+                    HStack(spacing: 0) {
                         ForEach(AppTheme.all) { t in
                             Button { store.themeID = t.id } label: {
                                 VStack(spacing: 6) {
                                     ZStack {
-                                        Circle()
-                                            .fill(LinearGradient(colors: [t.bgTop, t.accent], startPoint: .topLeading, endPoint: .bottomTrailing))
-                                            .frame(width: 46, height: 46)
+                                        Circle().fill(t.accent).frame(width: 34, height: 34)
                                         if store.themeID == t.id {
-                                            Circle().stroke(Color.white, lineWidth: 2.5).frame(width: 54, height: 54)
+                                            Circle().strokeBorder(Color.primary, lineWidth: 2).frame(width: 42, height: 42)
                                         }
                                     }
-                                    Text(t.name).font(.caption).foregroundStyle(.primary)
+                                    .frame(height: 44)
+                                    Text(t.name).font(.caption2).foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity)
                             }
                             .buttonStyle(.plain)
                         }
                     }
-                    .padding(.vertical, 6)
+                    .padding(.vertical, 4)
                 }
                 Section("Lieu") {
                     Toggle("Utiliser ma position", isOn: Binding(
@@ -366,7 +371,6 @@ struct SettingsView: View {
                             Task { await wx.refresh(store) }
                         }))
                     LabeledContent("Ville", value: store.city)
-                    Text("Désactive la position pour choisir une ville dans l'onglet Météo.").font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("À propos") {
                     LabeledContent("Version", value: "10.0 (SwiftUI)")

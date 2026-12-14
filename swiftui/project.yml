@@ -25,7 +25,6 @@ targets:
         UILaunchScreen: {}
         NSSupportsLiveActivities: true
         NSSupportsLiveActivitiesFrequentUpdates: false
-        UIUserInterfaceStyle: Dark
         ITSAppUsesNonExemptEncryption: false
         NSLocationWhenInUseUsageDescription: "LawnNotifier utilise ta position pour afficher la météo de ton jardin et te dire quand tondre."
         UISupportedInterfaceOrientations:
